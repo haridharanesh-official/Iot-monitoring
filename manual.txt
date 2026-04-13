@@ -1,0 +1,150 @@
+unzip iot-secure-monitoring.zip
+cd iot-secure-monitoring
+
+pip3 install -r requirements.txt --break-system-packages
+
+nano backend/config.py
+
+etJWLqw7kAzj5N9jouGgb-55uTXJ67aR5K7pRiGM2X46kQ2wtM4d9EzdNWtRnj7BvKEmch_HloOowiDCg2SmAw==
+
+python3 backend/main.py
+
+python3 simulator/sensor_simulator.py
+
+sudo nano /etc/systemd/system/iot.service
+
+[Unit]
+Description=IoT Secure Monitoring
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /home/pi/iot-secure-monitoring/backend/main.py
+Restart=always
+User=pi
+
+[Install]
+WantedBy=multi-user.target
+
+sudo systemctl daemon-reexec
+sudo systemctl enable iot
+sudo systemctl start iot
+
+sudo systemctl status iot
+
+
+
+
+
+
+🚀 HOW TO IMPORT DASHBOARD IN Grafana
+🟢 Step 1: Open Grafana
+http://<RASPBERRY_PI_IP>:3000
+🟢 Step 2: Import Dashboard
+
+👉 Click:
+
++ (Create) → Import
+🟢 Step 3: Paste JSON (below)
+
+👉 Paste the full JSON below into the text box
+
+🟢 Step 4: Select Data Source
+Choose your InfluxDB datasource
+
+
+step 5: click import
+
+
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "🌡 Temperature (°C)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "query": "from(bucket: \"sensor_data\") |> range(start: -15m) |> filter(fn: (r) => r._field == \"temperature\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 30 },
+              { "color": "red", "value": 35 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "💧 Humidity (%)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "query": "from(bucket: \"sensor_data\") |> range(start: -15m) |> filter(fn: (r) => r._field == \"humidity\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "🔥 Current Temperature",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "query": "from(bucket: \"sensor_data\") |> range(start: -1m) |> filter(fn: (r) => r._field == \"temperature\") |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius"
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "💧 Current Humidity",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 8 },
+      "targets": [
+        {
+          "query": "from(bucket: \"sensor_data\") |> range(start: -1m) |> filter(fn: (r) => r._field == \"humidity\") |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "⚠️ Anomaly Detection (Temp > 50°C)",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "query": "from(bucket: \"sensor_data\") |> range(start: -10m) |> filter(fn: (r) => r._field == \"temperature\") |> filter(fn: (r) => r._value > 50)"
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["iot", "monitoring", "security"],
+  "title": "IoT Secure Monitoring Dashboard",
+  "version": 1
+}
